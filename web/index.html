@@ -709,6 +709,8 @@ const I18N = {
     colGames: "Игры",
     colWins: "Победы",
     colPodiums: "Подиумы",
+    colCaptain: "Кап.",
+    colCaptainTitle: "Победы в капитанском конкурсе (8-й раунд)",
     colAvg: "Ср. очки",
     colBest: "Лучшее место",
     sortHint: "Кликните по заголовку столбца, чтобы отсортировать таблицу",
@@ -756,6 +758,8 @@ const I18N = {
     colGames: "Games",
     colWins: "Wins",
     colPodiums: "Podiums",
+    colCaptain: "Capt.",
+    colCaptainTitle: "Captain's round wins (round 8)",
     colAvg: "Avg points",
     colBest: "Best place",
     sortHint: "Click a column header to sort the table",
@@ -839,7 +843,8 @@ const state = {
 /* направление первого клика по столбцу; для «лучшего места» меньше = лучше */
 const SORT_DEFAULT_DIR = {
   rank: "asc", name: "asc", rating: "desc", games_played: "desc",
-  wins: "desc", podiums: "desc", avg_points: "desc", best_place: "asc",
+  wins: "desc", podiums: "desc", captain_wins: "desc",
+  avg_points: "desc", best_place: "asc",
 };
 
 let DATA = null;
@@ -930,6 +935,7 @@ function colLabels(key) {
     games_played: t("colGames"),
     wins: t("colWins"),
     podiums: t("colPodiums"),
+    captain_wins: t("colCaptain"),
     avg_points: t("colAvg"),
     best_place: t("colBest"),
   };
@@ -959,12 +965,12 @@ function renderMobileStandings(teams, key) {
   const metricVal = (team, k) =>
     k === "rating" ? (key === "points" ? team.points : team.olympic) : team[k];
 
-  const sortOptions = ["rating", "games_played", "wins", "podiums", "avg_points", "best_place", "name"]
+  const sortOptions = ["rating", "games_played", "wins", "podiums", "captain_wins", "avg_points", "best_place", "name"]
     .map((k) =>
       `<option value="${k}" ${sk === k ? "selected" : ""}>${labels[k]}</option>`
     ).join("");
 
-  const chipKeys = ["rating", "games_played", "wins", "podiums", "avg_points", "best_place"]
+  const chipKeys = ["rating", "games_played", "wins", "podiums", "captain_wins", "avg_points", "best_place"]
     .filter((k) => k !== bigKey);
 
   const items = teams.map((team) => {
@@ -1031,6 +1037,7 @@ function renderStandingsTable() {
         <td class="num">${team.games_played}</td>
         <td class="num">${team.wins}</td>
         <td class="num">${team.podiums}</td>
+        <td class="num">${team.captain_wins ?? 0}</td>
         <td class="num">${team.avg_points}</td>
         <td class="num">${team.best_place ?? "—"}</td>
       </tr>`;
@@ -1038,13 +1045,15 @@ function renderStandingsTable() {
 
   const labels = colLabels(key);
   const cols = ["rank", "name", "rating", "games_played", "wins",
-    "podiums", "avg_points", "best_place"].map((k) => [k, labels[k]]);
+    "podiums", "captain_wins", "avg_points", "best_place"].map((k) => [k, labels[k]]);
   const ths = cols.map(([colKey, label]) => {
     const arrow = sk === colKey
       ? `<span class="sort-arrow active">${state.sortDir === "asc" ? "▲" : "▼"}</span>`
       : `<span class="sort-arrow">⇅</span>`;
     const numCls = colKey === "name" ? "" : " num";
-    return `<th class="sortable${numCls}" data-sort="${colKey}"` +
+    const titleAttr = colKey === "captain_wins"
+      ? ` title="${esc(t("colCaptainTitle"))}"` : "";
+    return `<th class="sortable${numCls}" data-sort="${colKey}"${titleAttr}` +
       ` aria-sort="${sk === colKey ? (state.sortDir === "asc" ? "ascending" : "descending") : "none"}">` +
       `${label}${arrow}</th>`;
   }).join("");

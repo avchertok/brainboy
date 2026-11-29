@@ -124,10 +124,31 @@ def olympic_for_place(place):
     return OLYMPIC_POINTS.get(place, 0)
 
 
+def captain_round_winners(game):
+    """Победители капитанского конкурса (8-й раунд) в одной игре.
+
+    Побеждают не-гости, чей rounds[7] равен максимуму игры среди не-гостей,
+    при условии что максимум > 0 (если у всех 0 или null — победителя нет;
+    ничья засчитывается всем с максимумом; null-ячейки игнорируются).
+    """
+    scores = [
+        (entry["name"], entry["rounds"][ROUNDS_COUNT - 1])
+        for entry, _place in scored_entries(game)
+        if entry["rounds"][ROUNDS_COUNT - 1] is not None
+    ]
+    if not scores:
+        return []
+    best = max(value for _name, value in scores)
+    if best <= 0:
+        return []
+    return [name for name, value in scores if value == best]
+
+
 def build_standings(games):
     """Per-team standings for a list of games (one scope)."""
     teams = {}
     for game in games:
+        captain_winners = set(captain_round_winners(game))
         for entry, place in scored_entries(game):
             team = teams.setdefault(
                 entry["name"],
@@ -136,11 +157,14 @@ def build_standings(games):
                     "games_played": 0,
                     "wins": 0,
                     "podiums": 0,
+                    "captain_wins": 0,
                     "points": 0,
                     "olympic": 0,
                     "best_place": None,
                 },
             )
+            if entry["name"] in captain_winners:
+                team["captain_wins"] += 1
             total = entry.get("total") or 0
             team["games_played"] += 1
             team["points"] += total
