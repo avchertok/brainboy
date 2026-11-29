@@ -124,24 +124,22 @@ def olympic_for_place(place):
     return OLYMPIC_POINTS.get(place, 0)
 
 
-def captain_round_winners(game):
-    """Победители капитанского конкурса (8-й раунд) в одной игре.
+CAPTAIN_WIN_THRESHOLD = 3
 
-    Побеждают не-гости, чей rounds[7] равен максимуму игры среди не-гостей,
-    при условии что максимум > 0 (если у всех 0 или null — победителя нет;
-    ничья засчитывается всем с максимумом; null-ячейки игнорируются).
+
+def captain_round_winners(game):
+    """Команды, «взявшие» капитанский раунд (8-й) в одной игре.
+
+    Зачёт получает каждый не-гость, набравший в 8-м раунде 3–4 очка
+    (rounds[7] >= 3); сравнения с максимумом нет, несколько команд в одной
+    игре получают зачёт независимо друг от друга; null-ячейки не считаются.
     """
-    scores = [
-        (entry["name"], entry["rounds"][ROUNDS_COUNT - 1])
+    return [
+        entry["name"]
         for entry, _place in scored_entries(game)
         if entry["rounds"][ROUNDS_COUNT - 1] is not None
+        and entry["rounds"][ROUNDS_COUNT - 1] >= CAPTAIN_WIN_THRESHOLD
     ]
-    if not scores:
-        return []
-    best = max(value for _name, value in scores)
-    if best <= 0:
-        return []
-    return [name for name, value in scores if value == best]
 
 
 def build_standings(games):
