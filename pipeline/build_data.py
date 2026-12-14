@@ -154,6 +154,8 @@ def build_standings(games):
                     "name": entry["name"],
                     "games_played": 0,
                     "wins": 0,
+                    "second_places": 0,
+                    "third_places": 0,
                     "podiums": 0,
                     "captain_wins": 0,
                     "points": 0,
@@ -169,6 +171,10 @@ def build_standings(games):
             team["olympic"] += olympic_for_place(place)
             if place == 1:
                 team["wins"] += 1
+            if place == 2:
+                team["second_places"] += 1
+            if place == 3:
+                team["third_places"] += 1
             if place is not None and place <= 3:
                 team["podiums"] += 1
             if place is not None and (

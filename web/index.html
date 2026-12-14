@@ -15,6 +15,8 @@
     --accent-soft: #eef1fe;
     --border: #e5e8f0;
     --gold: #f5b301;
+    --silver: #8e97a8;
+    --bronze: #c4763d;
     --place1-bg: #fff9e6;
     --hero-from: #4f6ef7;
     --hero-to: #8b5cf6;
@@ -31,6 +33,8 @@
     --accent-soft: #272e44;
     --border: #2d3340;
     --gold: #f5c542;
+    --silver: #aab4c5;
+    --bronze: #de9560;
     --place1-bg: #2e2a1a;
     --hero-from: #3c4fd0;
     --hero-to: #6f3fd4;
@@ -255,6 +259,9 @@
   }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 10px 12px; text-align: left; white-space: nowrap; }
+  /* таблица рейтинга: 9 столбцов, ужимаем горизонтальные отступы,
+     чтобы русская локаль (олимпийская система) влезала без скролла */
+  #standings th, #standings td { padding-left: 8px; padding-right: 8px; }
   th {
     color: var(--muted);
     font-size: 0.75rem;
@@ -276,6 +283,36 @@
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .team-name { font-weight: 600; }
   .medal { margin-right: 4px; }
+  /* медали-кружки в заголовках столбцов 1-х/2-х/3-х мест: узкие
+     вместо текстовых «Победы»/«2-е места», палитра подстраивается
+     под тему через color-mix с --text/--card */
+  .medal-h {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: -4px;
+  }
+  .medal-h.m1 {
+    color: color-mix(in srgb, var(--gold) 55%, var(--text));
+    background: color-mix(in srgb, var(--gold) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  }
+  .medal-h.m2 {
+    color: color-mix(in srgb, var(--silver) 55%, var(--text));
+    background: color-mix(in srgb, var(--silver) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--silver) 60%, transparent);
+  }
+  .medal-h.m3 {
+    color: color-mix(in srgb, var(--bronze) 55%, var(--text));
+    background: color-mix(in srgb, var(--bronze) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bronze) 60%, transparent);
+  }
   .rating-col { color: var(--accent); font-weight: 700; }
 
   .chart-wrap {
@@ -708,6 +745,11 @@ const I18N = {
     colOlympic: "Олимп. очки",
     colGames: "Игры",
     colWins: "Победы",
+    colWinsTitle: "Победы (1-е места)",
+    colSecond: "2-е места",
+    colSecondTitle: "Вторые места — тайбрейк при равенстве побед",
+    colThird: "3-и места",
+    colThirdTitle: "Третьи места",
     colPodiums: "Подиумы",
     colCaptain: "8й, личные",
     colCaptainTitle: "Игры, где капитан лично взял вопросы 8-го раунда (3–4 очка)",
@@ -756,6 +798,11 @@ const I18N = {
     colOlympic: "Olympic pts",
     colGames: "Games",
     colWins: "Wins",
+    colWinsTitle: "Wins (1st places)",
+    colSecond: "2nd",
+    colSecondTitle: "Second places — tiebreaker when wins are equal",
+    colThird: "3rd",
+    colThirdTitle: "Third places",
     colPodiums: "Podiums",
     colCaptain: "R8, solo",
     colCaptainTitle: "Games where the captain personally answered round 8 questions (3–4 points)",
@@ -841,7 +888,8 @@ const state = {
 /* направление первого клика по столбцу; для «лучшего места» меньше = лучше */
 const SORT_DEFAULT_DIR = {
   rank: "asc", name: "asc", rating: "desc", games_played: "desc",
-  wins: "desc", podiums: "desc", captain_wins: "desc",
+  wins: "desc", second_places: "desc", third_places: "desc",
+  podiums: "desc", captain_wins: "desc",
   avg_points: "desc",
 };
 
@@ -932,6 +980,8 @@ function colLabels(key) {
     rating: key === "points" ? t("colPoints") : t("colOlympic"),
     games_played: t("colGames"),
     wins: t("colWins"),
+    second_places: t("colSecond"),
+    third_places: t("colThird"),
     podiums: t("colPodiums"),
     captain_wins: t("colCaptain"),
     avg_points: t("colAvg"),
@@ -962,12 +1012,12 @@ function renderMobileStandings(teams, key) {
   const metricVal = (team, k) =>
     k === "rating" ? (key === "points" ? team.points : team.olympic) : team[k];
 
-  const sortOptions = ["rating", "games_played", "wins", "podiums", "avg_points", "captain_wins", "name"]
+  const sortOptions = ["rating", "games_played", "wins", "second_places", "third_places", "podiums", "avg_points", "captain_wins", "name"]
     .map((k) =>
       `<option value="${k}" ${sk === k ? "selected" : ""}>${labels[k]}</option>`
     ).join("");
 
-  const chipKeys = ["rating", "games_played", "wins", "podiums", "avg_points", "captain_wins"]
+  const chipKeys = ["rating", "games_played", "wins", "second_places", "third_places", "podiums", "avg_points", "captain_wins"]
     .filter((k) => k !== bigKey);
 
   const items = teams.map((team) => {
@@ -1033,6 +1083,8 @@ function renderStandingsTable() {
         <td class="num rating-col">${ratingValue}</td>
         <td class="num">${team.games_played}</td>
         <td class="num">${team.wins}</td>
+        <td class="num">${team.second_places ?? 0}</td>
+        <td class="num">${team.third_places ?? 0}</td>
         <td class="num">${team.podiums}</td>
         <td class="num">${team.avg_points}</td>
         <td class="num">${team.captain_wins ?? 0}</td>
@@ -1041,17 +1093,31 @@ function renderStandingsTable() {
 
   const labels = colLabels(key);
   const cols = ["rank", "name", "rating", "games_played", "wins",
-    "podiums", "avg_points", "captain_wins"].map((k) => [k, labels[k]]);
+    "second_places", "third_places", "podiums", "avg_points", "captain_wins"]
+    .map((k) => [k, labels[k]]);
+  /* столбцы 1-х/2-х/3-х мест: вместо текста — узкий кружок-медаль
+     с цифрой; полное название остаётся в title и aria-label */
+  const MEDAL_COLS = {
+    wins: [1, "colWinsTitle"],
+    second_places: [2, "colSecondTitle"],
+    third_places: [3, "colThirdTitle"],
+  };
   const ths = cols.map(([colKey, label]) => {
     const arrow = sk === colKey
       ? `<span class="sort-arrow active">${state.sortDir === "asc" ? "▲" : "▼"}</span>`
       : `<span class="sort-arrow">⇅</span>`;
     const numCls = colKey === "name" ? "" : " num";
-    const titleAttr = colKey === "captain_wins"
-      ? ` title="${esc(t("colCaptainTitle"))}"` : "";
-    return `<th class="sortable${numCls}" data-sort="${colKey}"${titleAttr}` +
+    const medal = MEDAL_COLS[colKey];
+    const tipKey = medal ? medal[1]
+      : colKey === "captain_wins" ? "colCaptainTitle" : null;
+    const titleAttr = tipKey ? ` title="${esc(t(tipKey))}"` : "";
+    const ariaAttr = medal ? ` aria-label="${esc(t(medal[1]))}"` : "";
+    const content = medal
+      ? `<span class="medal-h m${medal[0]}" aria-hidden="true">${medal[0]}</span>`
+      : label;
+    return `<th class="sortable${numCls}" data-sort="${colKey}"${titleAttr}${ariaAttr}` +
       ` aria-sort="${sk === colKey ? (state.sortDir === "asc" ? "ascending" : "descending") : "none"}">` +
-      `${label}${arrow}</th>`;
+      `${content}${arrow}</th>`;
   }).join("");
 
   return renderPodium(baseTeams, key) +
