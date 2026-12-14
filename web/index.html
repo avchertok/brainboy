@@ -283,36 +283,18 @@
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .team-name { font-weight: 600; }
   .medal { margin-right: 4px; }
-  /* медали-кружки в заголовках столбцов 1-х/2-х/3-х мест: узкие
-     вместо текстовых «Победы»/«2-е места», палитра подстраивается
-     под тему через color-mix с --text/--card */
-  .medal-h {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    font-size: 0.68rem;
-    font-weight: 700;
+  /* заголовки столбцов 1-х/2-х/3-х мест — те же медали 🥇🥈🥉, что у мест
+     в столбце «#»: возвращаем им размер ячеек (th мельче), line-height: 1
+     не даёт вырасти строке заголовка; без трекинга и с поджатой стрелкой
+     столбцы остаются такими же узкими, как раньше */
+  th .medal {
+    font-size: 1rem;
     line-height: 1;
-    vertical-align: -4px;
+    letter-spacing: 0;
+    margin-right: 0;
+    vertical-align: -1px;
   }
-  .medal-h.m1 {
-    color: color-mix(in srgb, var(--gold) 55%, var(--text));
-    background: color-mix(in srgb, var(--gold) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
-  }
-  .medal-h.m2 {
-    color: color-mix(in srgb, var(--silver) 55%, var(--text));
-    background: color-mix(in srgb, var(--silver) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--silver) 60%, transparent);
-  }
-  .medal-h.m3 {
-    color: color-mix(in srgb, var(--bronze) 55%, var(--text));
-    background: color-mix(in srgb, var(--bronze) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--bronze) 60%, transparent);
-  }
+  th .medal + .sort-arrow { margin-left: 1px; }
   .rating-col { color: var(--accent); font-weight: 700; }
 
   .chart-wrap {
@@ -1095,8 +1077,8 @@ function renderStandingsTable() {
   const cols = ["rank", "name", "rating", "games_played", "wins",
     "second_places", "third_places", "podiums", "avg_points", "captain_wins"]
     .map((k) => [k, labels[k]]);
-  /* столбцы 1-х/2-х/3-х мест: вместо текста — узкий кружок-медаль
-     с цифрой; полное название остаётся в title и aria-label */
+  /* столбцы 1-х/2-х/3-х мест: вместо текста — та же медаль, что у мест
+     в столбце «#»; полное название остаётся в title и aria-label */
   const MEDAL_COLS = {
     wins: [1, "colWinsTitle"],
     second_places: [2, "colSecondTitle"],
@@ -1113,7 +1095,7 @@ function renderStandingsTable() {
     const titleAttr = tipKey ? ` title="${esc(t(tipKey))}"` : "";
     const ariaAttr = medal ? ` aria-label="${esc(t(medal[1]))}"` : "";
     const content = medal
-      ? `<span class="medal-h m${medal[0]}" aria-hidden="true">${medal[0]}</span>`
+      ? `<span class="medal" aria-hidden="true">${MEDALS[medal[0]]}</span>`
       : label;
     return `<th class="sortable${numCls}" data-sort="${colKey}"${titleAttr}${ariaAttr}` +
       ` aria-sort="${sk === colKey ? (state.sortDir === "asc" ? "ascending" : "descending") : "none"}">` +
