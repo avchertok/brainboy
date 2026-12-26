@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренировка ЧГК · BrainBoy Abu Dhabi</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --text: #1c2333; --muted: #6b7385;
+    --accent: #4f6ef7; --accent-soft: #eef1fe; --border: #e5e8f0;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.06);
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --bg: #14161d; --card: #1d2129; --text: #e7eaf3; --muted: #98a1b3;
+    --accent: #6b85ff; --accent-soft: #272e44; --border: #2d3340;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 16px 14px 48px; }
+  header, .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  h1 { font-size: 1.4rem; flex: 1; }
+  a { color: var(--accent); }
+  .muted, .bar, footer { color: var(--muted); font-size: 0.88rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
+  }
+  button, select, input[type="text"] {
+    font: inherit; color: var(--text); background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; min-height: 42px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .q { font-size: 1.08rem; white-space: pre-line; margin: 10px 0 14px; overflow-wrap: anywhere; }
+  .card img { display: block; max-width: 100%; max-height: 60vh; border-radius: 10px; margin: 0 auto 14px; }
+  form, .grade { display: flex; gap: 10px; flex-wrap: wrap; }
+  form input, .grade button { flex: 1; min-width: 0; }
+  .primary, .yes { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .primary:hover, .yes:hover { background: var(--accent); opacity: 0.9; }
+  .answer { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 1.05rem; }
+  .comment { white-space: pre-line; margin-bottom: 10px; }
+  .grade { margin-top: 14px; }
+  #stats { flex: 1; }
+</style>
+<script>
+(function () {
+  let t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Тренировка ЧГК</h1>
+    <a href="/">← Рейтинг</a>
+    <button id="theme" type="button" aria-label="Переключить тему">🌙</button>
+  </header>
+
+  <div class="bar">
+    <label>Сезоны с <select id="y1"></select></label>
+    <label>по <select id="y2"></select></label>
+    <label><input type="checkbox" id="photo" checked> фотовопросы</label>
+    <label><input type="checkbox" id="bb"> чёрные ящики</label>
+  </div>
+
+  <div class="card" id="card">Загрузка вопросов…</div>
+
+  <div class="bar">
+    <span id="stats"></span>
+    <button id="reset" type="button">Сбросить прогресс</button>
+  </div>
+
+  <footer>
+    Вопросы телеигры «Что? Где? Когда?» — из архива
+    <a href="https://xn----etbqgrg5bs.xn--p1ai/" target="_blank" rel="noopener">ЧГК-Инфо (чгк-инфо.рф)</a>.
+    Видеовопросы не включены.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const TYPE = { photo: "фото", blackbox: "чёрный ящик", blitz: "блиц" };
+
+let ALL = [], cur = null, taken = 0, total = 0;
+const seen = new Set(load("chgk_seen", []));
+const cfg = load("chgk_cfg", {});
+
+/* непросмотренные вопросы под текущий фильтр */
+function pool() {
+  const [a, b] = [+$("y1").value, +$("y2").value].sort();
+  return ALL.filter((q) => q.year >= a && q.year <= b && !seen.has(q.id) &&
+    ($("photo").checked || q.type !== "photo") && ($("bb").checked || q.type !== "blackbox"));
+}
+
+function next() {
+  const p = pool();
+  $("stats").textContent = `Взято ${taken} из ${total} · осталось ${p.length} в выборке`;
+  cur = p[Math.floor(Math.random() * p.length)];
+  if (!cur) {
+    $("card").innerHTML = '<p class="muted">Вопросы в выборке закончились — измените фильтр или сбросьте прогресс.</p>';
+    return;
+  }
+  $("card").innerHTML = `
+    <div class="muted">${esc(cur.game)} · раунд ${esc(cur.n)}${TYPE[cur.type] ? " · " + TYPE[cur.type] : ""}</div>
+    <p class="q">${esc(cur.question)}</p>
+    ${(cur.images || []).map((u) => `<img src="${esc(u)}" alt="Картинка к вопросу" referrerpolicy="no-referrer">`).join("")}
+    <form id="form">
+      <input type="text" id="ans" placeholder="Ваш ответ" autocomplete="off">
+      <button class="primary">Показать ответ</button>
+    </form>`;
+  if (matchMedia("(pointer: fine)").matches) $("ans").focus();
+}
+
+/* Enter в поле и кнопка «Показать ответ» — один и тот же submit */
+$("card").addEventListener("submit", (e) => {
+  e.preventDefault();
+  $("form").outerHTML = `
+    <div>Ваш ответ: <b>${esc($("ans").value.trim()) || "—"}</b></div>
+    <div class="answer">Правильный ответ: <b>${esc(cur.answer)}</b></div>
+    ${cur.comment ? `<p class="comment">${esc(cur.comment)}</p>` : ""}
+    <div class="muted">${cur.author ? "Автор: " + esc(cur.author) + " · " : ""}<a href="${esc(cur.src)}" target="_blank" rel="noopener">источник</a></div>
+    <div class="grade">
+      <button class="yes" data-ok="1">Взял</button>
+      <button data-ok="0">Не взял</button>
+    </div>`;
+});
+
+/* самооценка: считаем, помечаем просмотренным, показываем следующий */
+$("card").addEventListener("click", (e) => {
+  const ok = e.target.dataset.ok;
+  if (ok === undefined) return;
+  total++;
+  taken += +ok;
+  seen.add(cur.id);
+  save("chgk_seen", [...seen]);
+  next();
+});
+
+["y1", "y2", "photo", "bb"].forEach((id) => $(id).addEventListener("change", () => {
+  save("chgk_cfg", { y1: $("y1").value, y2: $("y2").value, photo: $("photo").checked, bb: $("bb").checked });
+  next();
+}));
+
+$("reset").addEventListener("click", () => {
+  seen.clear();
+  save("chgk_seen", []);
+  taken = total = 0;
+  next();
+});
+
+$("theme").addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("theme", t); } catch (e) {}
+});
+
+fetch("chgk.json").then((r) => r.json()).then((data) => {
+  ALL = data;
+  const years = [...new Set(ALL.map((q) => q.year))].sort();
+  const opts = years.map((y) => `<option>${y}</option>`).join("");
+  $("y1").innerHTML = $("y2").innerHTML = opts;
+  $("y1").value = years.includes(+cfg.y1) ? cfg.y1 : years[0];
+  $("y2").value = years.includes(+cfg.y2) ? cfg.y2 : years[years.length - 1];
+  $("photo").checked = cfg.photo ?? true;
+  $("bb").checked = cfg.bb ?? false;
+  next();
+}).catch(() => { $("card").textContent = "Не удалось загрузить вопросы."; });
+</script>
+</body>
+</html>

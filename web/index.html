@@ -75,6 +75,19 @@
     text-transform: uppercase;
     margin-bottom: 10px;
   }
+  .chgk-link {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .chgk-link:hover { background: rgba(255, 255, 255, 0.26); }
   .header-top {
     display: flex;
     align-items: flex-start;
@@ -669,6 +682,7 @@
           <span class="season-badge" id="season-badge" hidden></span>
           <h1 data-i18n="title">BrainBoy Abu Dhabi</h1>
           <p class="subtitle" data-i18n="subtitle">Рейтинг квиз-команд · игры по воскресеньям, 8 раундов</p>
+          <a class="chgk-link" href="/chgk" data-i18n="chgkLink">Тренировка ЧГК →</a>
         </div>
         <div class="header-controls">
           <div class="seg" id="lang-seg">
@@ -709,6 +723,7 @@ const I18N = {
   ru: {
     title: "BrainBoy Abu Dhabi",
     subtitle: "Рейтинг квиз-команд · игры по воскресеньям, 8 раундов",
+    chgkLink: "Тренировка ЧГК →",
     themeTitle: "Переключить тему",
     themeAria: "Переключить светлую/тёмную тему",
     gamesPlayed: (n) => plural(n, "игра сыграна", "игры сыграно", "игр сыграно"),
@@ -762,6 +777,7 @@ const I18N = {
   en: {
     title: "BrainBoy Abu Dhabi",
     subtitle: "Quiz team ratings · Sunday games, 8 rounds",
+    chgkLink: "ChGK training →",
     themeTitle: "Toggle theme",
     themeAria: "Toggle light/dark theme",
     gamesPlayed: (n) => (n === 1 ? "game played" : "games played"),
