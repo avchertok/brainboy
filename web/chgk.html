@@ -152,7 +152,7 @@ $("card").addEventListener("click", (e) => {
 
 ["y1", "y2", "photo", "bb"].forEach((id) => $(id).addEventListener("change", () => {
   save("chgk_cfg", { y1: $("y1").value, y2: $("y2").value, photo: $("photo").checked, bb: $("bb").checked });
-  next();
+  refresh();
 }));
 
 $("reset").addEventListener("click", () => {
@@ -168,16 +168,27 @@ $("theme").addEventListener("click", () => {
   try { localStorage.setItem("theme", t); } catch (e) {}
 });
 
-fetch("chgk.json").then((r) => r.json()).then((data) => {
-  ALL = data;
-  const years = [...new Set(ALL.map((q) => q.year))].sort();
+/* подгружает файлы выбранных годов (каждый один раз) и показывает вопрос */
+const files = {};
+let years = [], run = 0;
+async function refresh() {
+  const [a, b] = [+$("y1").value, +$("y2").value].sort(), id = ++run;
+  try {
+    await Promise.all(years.filter((y) => y >= a && y <= b).map((y) =>
+      files[y] ??= fetch(`/chgk/${y}.json`).then((r) => r.json()).then((d) => { ALL = ALL.concat(d); })));
+    if (id === run) next();
+  } catch (e) { $("card").textContent = "Не удалось загрузить вопросы."; }
+}
+
+fetch("/chgk/index.json").then((r) => r.json()).then((index) => {
+  years = Object.keys(index).map(Number);
   const opts = years.map((y) => `<option>${y}</option>`).join("");
   $("y1").innerHTML = $("y2").innerHTML = opts;
   $("y1").value = years.includes(+cfg.y1) ? cfg.y1 : years[0];
   $("y2").value = years.includes(+cfg.y2) ? cfg.y2 : years[years.length - 1];
   $("photo").checked = cfg.photo ?? true;
   $("bb").checked = cfg.bb ?? false;
-  next();
+  refresh();
 }).catch(() => { $("card").textContent = "Не удалось загрузить вопросы."; });
 </script>
 </body>
